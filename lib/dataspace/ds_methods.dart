@@ -6,6 +6,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:trace_foodchain_app/helpers/deep_copy_map.dart';
 import 'package:trace_foodchain_app/helpers/utc_time.dart';
+import 'package:trace_foodchain_app/main.dart';
 import 'package:trace_foodchain_app/services/get_device_id.dart';
 import 'package:trace_foodchain_app/services/open_ral_service.dart';
 import 'package:uuid/uuid.dart';
@@ -183,8 +184,17 @@ Future<Map<String, dynamic>> grantDataUsage({
   return (await getLocalObjectMethod(grantId));
 }
 
+/// The user acts for themselves: their own object, or a farmer account
+/// applying for the farmer it identified (registered by a registrar under
+/// another UID than the account).
+bool _actsForSelf(String subjectUid) {
+  if (subjectUid == _currentUid()) return true;
+  final user = appUserDoc;
+  return user != null && DsStore.prop(user, 'userRole') == 'Farmer';
+}
+
 String _channel(DsIdentification identification) =>
-    identification.subjectUid == _currentUid()
+    _actsForSelf(identification.subjectUid)
         ? DsChannel.fieldAppSelf
         : DsChannel.fieldAppAssisted;
 
@@ -194,7 +204,7 @@ Future<void> revokeDataUsage(Map<String, dynamic> grant,
   final oldVersion = deepCopyMap(grant);
   final now = utcNowIso();
   var newVersion = deepCopyMap(grant);
-  final channel = DsStore.prop(grant, 'subjectUID') == _currentUid()
+  final channel = _actsForSelf(DsStore.prop(grant, 'subjectUID'))
       ? DsChannel.fieldAppSelf
       : DsChannel.fieldAppAssisted;
   newVersion = _set(newVersion, 'withdrawnAt', now);
@@ -227,7 +237,7 @@ Future<Map<String, dynamic>> submitDataspaceCase({
   caseObj['identity']['name'] =
       '${useCase.useCaseId} - ${DsStore.nameOf(identification.subject)}';
   caseObj['currentOwners'] = _owners(subjectUid);
-  final self = subjectUid == _currentUid();
+  final self = _actsForSelf(subjectUid);
   String deviceId = '';
   try {
     deviceId = await getDeviceId();

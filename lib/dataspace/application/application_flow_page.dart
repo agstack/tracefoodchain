@@ -86,6 +86,9 @@ class _ApplicationFlowPageState extends State<ApplicationFlowPage> {
 
   Future<void> _identify() async {
     final useCase = _useCase!;
+    // Always identified in person (card or document), also when farmers
+    // apply for themselves: an app account says nothing about who registered
+    // the plots, and self-registered accounts were never checked.
     final result = await IdentifySubjectPage.open(
       context,
       purpose: IdentificationPurpose.submission,

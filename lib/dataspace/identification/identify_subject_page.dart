@@ -2,7 +2,6 @@ import 'dart:io';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
@@ -55,19 +54,6 @@ class IdentifySubjectPage extends StatefulWidget {
     Map<String, dynamic>? expectedSubject,
     double gnssAccuracyMaxM = 20,
   }) {
-    // A farmer acting for themselves is identified by the signed-in account.
-    final self = FirebaseAuth.instance.currentUser?.uid;
-    if (expectedSubject != null &&
-        self != null &&
-        getObjectMethodUID(expectedSubject) == self) {
-      return Future.value(DsIdentification(
-        subject: expectedSubject,
-        method: DsIdentificationMethod.selfAccount,
-        numberSource: DsIdentityNumberSource.registry,
-        nationalId: DsStore.nationalIdOf(expectedSubject),
-        evidenceHash: sha256OfText('account:$self'),
-      ));
-    }
     return Navigator.push<DsIdentification>(
       context,
       MaterialPageRoute(

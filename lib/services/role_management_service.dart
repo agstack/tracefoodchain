@@ -757,7 +757,20 @@ class RoleManagementService {
   /// Formatiert User-Informationen für die Anzeige
   Future<Map<String, dynamic>> formatUserForDisplay(Map<String, dynamic> user,
       {required AppLocalizations l10n, String? currentUserRole}) async {
-    final email = user['email'] ?? getSpecificPropertyfromJSON(user, "email");
+    // Nutzerkonten speichern die Adresse als "emailAddress" (siehe
+    // open_ral_service.dart); "email" nur noch als Rückfall für ältere Objekte.
+    String email = '';
+    for (final candidate in [
+      user['email'],
+      getSpecificPropertyfromJSON(user, "emailAddress"),
+      getSpecificPropertyfromJSON(user, "email"),
+    ]) {
+      final value = candidate?.toString().trim() ?? '';
+      if (value.isNotEmpty && value != '-no data found-') {
+        email = value;
+        break;
+      }
+    }
     final userRole = getSpecificPropertyfromJSON(user, "userRole");
     final userName = user['identity']?['name'] ?? l10n.unknown;
     final userUID = user['identity']?['UID'] ?? '';
@@ -824,11 +837,7 @@ class RoleManagementService {
     return {
       'uid': userUID,
       'name': userName,
-      'email': (email != "-no data found-" &&
-              email != null &&
-              (email as String).isNotEmpty)
-          ? email
-          : l10n.noEmail,
+      'email': email.isNotEmpty ? email : l10n.noEmail,
       'role': targetUserRole,
       'canManage': canManageUser,
       'scope': scopeOf(user),
