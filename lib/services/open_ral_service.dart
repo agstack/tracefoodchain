@@ -760,6 +760,9 @@ void _convertSpecialTypes(dynamic obj) {
   }
 }
 
+/// Nutzerobjekt der angemeldeten Person (lokal, sonst aus der Cloud).
+Future<Map<String, dynamic>?> ensureAppUserDoc() => _ensureAppUserDoc();
+
 // Helper-Funktion um sicherzustellen, dass appUserDoc initialisiert ist
 Future<Map<String, dynamic>?> _ensureAppUserDoc() async {
   if (appUserDoc != null) {

@@ -1,4 +1,5 @@
 ﻿import 'dart:convert';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:http/http.dart' as http;
 import 'package:flutter/foundation.dart';
 import 'country_config_service.dart';
@@ -13,6 +14,16 @@ class WhispApiService {
   /// WHISP echoes it back as "external_id" on each result feature when it is
   /// passed as "externalIdColumn" in the analysis options.
   static const String externalIdProperty = 'external_id';
+
+  /// The proxy only answers signed-in users (the Whisp key stays in the
+  /// cloud, design AP0).
+  static Future<Map<String, String>> _headers() async {
+    final token = await FirebaseAuth.instance.currentUser?.getIdToken();
+    return {
+      'Content-Type': 'application/json',
+      if (token != null) 'Authorization': 'Bearer $token',
+    };
+  }
 
   /// Länder mit nationalen WHISP-Datensätzen: die bisherigen plus alle aus
   /// der Länder-Konfiguration.
@@ -34,7 +45,7 @@ class WhispApiService {
     final response = await http
         .post(
           Uri.parse(_geoJsonProxyUrl),
-          headers: {'Content-Type': 'application/json'},
+          headers: await _headers(),
           body: jsonEncode({
             'type': 'FeatureCollection',
             'features': features,
@@ -65,7 +76,7 @@ class WhispApiService {
     final response = await http
         .post(
           Uri.parse(_wktProxyUrl),
-          headers: {'Content-Type': 'application/json'},
+          headers: await _headers(),
           body: jsonEncode({
             'wkt': wkt,
             'analysisOptions': {

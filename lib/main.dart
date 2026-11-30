@@ -1,4 +1,6 @@
 ﻿//! Generate new localisation: flutter gen-l10n
+import 'package:trace_foodchain_app/dataspace/use_case_registry.dart';
+import 'package:trace_foodchain_app/use_cases/ggms_credit/ggms_credit_module.dart';
 import 'dart:async';
 
 import 'package:camera/camera.dart';
@@ -444,6 +446,11 @@ void main() async {
       openRALTemplates.put(ot["template"]["RALType"], mot);
     }
   }
+
+  //*Dataspace use cases (docs/DATASPACE_FIRST_MILE_DESIGN.md §5): code
+  // modules plus descriptors cached from the cloud.
+  registerGgmsCreditModule();
+  await UseCaseRegistry.instance.loadCached();
 
   //*Country configuration: the copy stored on the device, so registration
   // works offline. The cloud state follows once a user is signed in.

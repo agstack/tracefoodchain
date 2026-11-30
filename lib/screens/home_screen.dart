@@ -8,6 +8,8 @@ import 'package:trace_foodchain_app/providers/app_state.dart';
 import 'package:trace_foodchain_app/repositories/roles.dart';
 import 'package:trace_foodchain_app/screens/inbox_screen.dart';
 import 'package:trace_foodchain_app/screens/trader_screen.dart';
+import 'package:trace_foodchain_app/shell/first_mile_shell.dart';
+import 'package:trace_foodchain_app/shell/shell_state.dart';
 import 'package:trace_foodchain_app/screens/settings_screen.dart';
 import 'package:trace_foodchain_app/widgets/language_selector.dart';
 import 'package:trace_foodchain_app/widgets/role_based_speed_dial.dart';
@@ -132,7 +134,6 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final appState = Provider.of<AppState>(context);
-    final isSmallScreen = MediaQuery.of(context).size.width < 600;
     final l10n = AppLocalizations.of(context)!;
     return Theme(
       data: customTheme,
@@ -250,57 +251,12 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
             const StatusBar(isSmallScreen: true),
             Expanded(
-              child: Row(
-                children: [
-                  // if (!isSmallScreen) _buildSideMenu(context),
-                  Expanded(
-                    child: Center(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          ValueListenableBuilder(
-                              valueListenable: rebuildList,
-                              builder: (context, bool value, child) {
-                                if (!mounted) return Container();
-                                if (value) {
-                                  WidgetsBinding.instance
-                                      .addPostFrameCallback((_) {
-                                    if (mounted && rebuildList.value) {
-                                      rebuildList.value = false;
-                                    }
-                                  });
-                                }
-                                Widget? screen;
-                                switch (appState.userRole) {
-                                  // case 'Farmer':
-                                  //   screen = const FarmerActionsScreen();
-                                  //   break;
-                                  // case 'Farm Manager':
-                                  //   screen = const FarmManagerScreen();
-                                  // break;
-                                  case 'Trader':
-                                    screen = const TraderScreen();
-                                    break;
-                                  case 'Processor':
-                                    screen = const TraderScreen();
-                                    break;
-                                  // case 'Transporter':
-                                  //   screen = const TransporterScreen();
-                                  //   break;
-                                  // case 'Importer':
-                                  //   screen = const ImporterScreen();
-                                  //   break;
-                                  default:
-                                    screen = const TraderScreen();
-                                }
-                                return Expanded(child: screen);
-                              }),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+              // Farmers, traders and processors get the First-Mile shell
+              // (docs/DATASPACE_FIRST_MILE_DESIGN.md §6); other roles keep
+              // the container list as before.
+              child: firstMileRoles.contains(appState.userRole)
+                  ? const FirstMileShell()
+                  : const TraderScreen(),
             ),
             ValueListenableBuilder<String?>(
               valueListenable: snackbarMessageNotifier,
@@ -320,18 +276,28 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ],
         ),
-        floatingActionButton: ValueListenableBuilder(
-            valueListenable: rebuildList,
-            builder: (context, bool value, child) {
+        floatingActionButton: ValueListenableBuilder<ShellTab>(
+            valueListenable: ShellState.instance.tab,
+            builder: (context, tab, child) {
               if (!mounted) return Container();
-              if (value) {
-                WidgetsBinding.instance.addPostFrameCallback((_) {
-                  if (mounted && rebuildList.value) {
-                    rebuildList.value = false;
-                  }
-                });
+              // In the shell the speed dial belongs to "Comercio" only.
+              if (firstMileRoles.contains(appState.userRole) &&
+                  tab != ShellTab.comercio) {
+                return const SizedBox.shrink();
               }
-              return RoleBasedSpeedDial(displayContext: displayContext);
+              return ValueListenableBuilder(
+                  valueListenable: rebuildList,
+                  builder: (context, bool value, child) {
+                    if (!mounted) return Container();
+                    if (value) {
+                      WidgetsBinding.instance.addPostFrameCallback((_) {
+                        if (mounted && rebuildList.value) {
+                          rebuildList.value = false;
+                        }
+                      });
+                    }
+                    return RoleBasedSpeedDial(displayContext: displayContext);
+                  });
             }),
         // bottomNavigationBar: isSmallScreen ? _buildBottomMenu(context) : null,
       ),

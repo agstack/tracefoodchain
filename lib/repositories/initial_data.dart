@@ -2,6 +2,7 @@
 
 //! 1. openRAL templates
 import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:trace_foodchain_app/dataspace/ds_templates.dart';
 
 Map<String, dynamic> initialObjectTemplateFarm = {
   "identity": {
@@ -838,7 +839,9 @@ List<Map<String, dynamic>> initialTemplates = [
   initialMethodTemplateChangeUserRole,
   initialMethodTemplateChangeUserAssignment,
   initialMethodTemplatePerformQualityControl,
-  initialObjectTemplateRoleTemplate
+  initialObjectTemplateRoleTemplate,
+  // Dataspace layer (docs/DATASPACE_CONTRACT.md)
+  ...dataspaceTemplates,
 ];
 
 //! 2. cloud connectors
