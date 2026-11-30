@@ -75,3 +75,6 @@ fields_geoid_geojson.json
 *_firestore_export*.json
 *.xlsx
 *.xls
+
+# Interne Dokumente (Entwürfe, Handbuch-Quellen) - nur lokal
+docs/
