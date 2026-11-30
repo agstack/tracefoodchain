@@ -4027,6 +4027,49 @@ class AppLocalizationsDe extends AppLocalizations {
       'Der Suchindex ist nicht verfügbar - Suche und Filter erfassen nur bereits geladene Registrierungen.';
 
   @override
+  String qcAreaStatsTitle(String area) {
+    return 'Polygone in $area';
+  }
+
+  @override
+  String get qcAreaStatsAllAreas => 'allen Gebieten';
+
+  @override
+  String qcAreaStatsRegistered(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return '$countString registriert';
+  }
+
+  @override
+  String qcAreaStatsApproved(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return '$countString QC-freigegeben';
+  }
+
+  @override
+  String qcAreaStatsPending(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return '$countString in QC offen';
+  }
+
+  @override
+  String get qcAreaStatsHint =>
+      'Registriert = QC-freigegeben + in QC offen, unabhängig von Suche und Registrar-Filter. Abgelehnte Polygone und solche, die noch nicht von den Geräten synchronisiert wurden, zählen nicht mit.';
+
+  @override
+  String get qcAreaStatsHintPendingOnly =>
+      'Polygone in der QC, unabhängig von Suche und Registrar-Filter. QC-freigegebene Polygone werden nur für Länder mit Produzentenregister (IHCafé) gezählt.';
+
+  @override
   String get qcRebuildIndex => 'Suchindex aufbauen';
 
   @override

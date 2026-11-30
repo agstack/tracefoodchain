@@ -4065,6 +4065,49 @@ class AppLocalizationsFr extends AppLocalizations {
       'L\'index de recherche n\'est pas disponible - la recherche et les filtres ne couvrent que les enregistrements déjà chargés.';
 
   @override
+  String qcAreaStatsTitle(String area) {
+    return 'Parcelles dans $area';
+  }
+
+  @override
+  String get qcAreaStatsAllAreas => 'toutes les zones';
+
+  @override
+  String qcAreaStatsRegistered(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return '$countString enregistrées';
+  }
+
+  @override
+  String qcAreaStatsApproved(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return '$countString validées en QC';
+  }
+
+  @override
+  String qcAreaStatsPending(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return '$countString en attente de QC';
+  }
+
+  @override
+  String get qcAreaStatsHint =>
+      'Enregistrées = validées en QC + en attente de QC, indépendamment de la recherche et du filtre d\'agent. Les parcelles rejetées et celles pas encore synchronisées depuis les appareils ne sont pas comptées.';
+
+  @override
+  String get qcAreaStatsHintPendingOnly =>
+      'Parcelles en attente de QC, indépendamment de la recherche et du filtre d\'agent. Les parcelles validées en QC ne sont comptées que pour les pays reliés à un registre de producteurs (IHCafé).';
+
+  @override
   String get qcRebuildIndex => 'Construire l\'index de recherche';
 
   @override

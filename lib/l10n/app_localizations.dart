@@ -7020,6 +7020,48 @@ abstract class AppLocalizations {
   /// **'The search index is not available - search and filters only cover registrations already loaded.'**
   String get qcIndexUnavailable;
 
+  /// No description provided for @qcAreaStatsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Plots in {area}'**
+  String qcAreaStatsTitle(String area);
+
+  /// No description provided for @qcAreaStatsAllAreas.
+  ///
+  /// In en, this message translates to:
+  /// **'all areas'**
+  String get qcAreaStatsAllAreas;
+
+  /// No description provided for @qcAreaStatsRegistered.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} registered'**
+  String qcAreaStatsRegistered(int count);
+
+  /// No description provided for @qcAreaStatsApproved.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} QC-approved'**
+  String qcAreaStatsApproved(int count);
+
+  /// No description provided for @qcAreaStatsPending.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} pending QC'**
+  String qcAreaStatsPending(int count);
+
+  /// No description provided for @qcAreaStatsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Registered = QC-approved + pending QC, independent of search and registrar filter. Rejected plots and plots not yet synced from the devices are not included.'**
+  String get qcAreaStatsHint;
+
+  /// No description provided for @qcAreaStatsHintPendingOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Plots pending QC, independent of search and registrar filter. QC-approved plots are only counted for countries linked to a producer registry (IHCafé).'**
+  String get qcAreaStatsHintPendingOnly;
+
   /// No description provided for @qcRebuildIndex.
   ///
   /// In en, this message translates to:

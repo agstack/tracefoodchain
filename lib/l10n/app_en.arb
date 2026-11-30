@@ -2500,6 +2500,44 @@
   "qcFilterRegion": "Region",
   "qcFilterAllRegions": "All",
   "qcIndexUnavailable": "The search index is not available - search and filters only cover registrations already loaded.",
+  "qcAreaStatsTitle": "Plots in {area}",
+  "@qcAreaStatsTitle": {
+      "placeholders": {
+          "area": {
+              "type": "String"
+          }
+      }
+  },
+  "qcAreaStatsAllAreas": "all areas",
+  "qcAreaStatsRegistered": "{count} registered",
+  "@qcAreaStatsRegistered": {
+      "placeholders": {
+          "count": {
+              "type": "int",
+              "format": "decimalPattern"
+          }
+      }
+  },
+  "qcAreaStatsApproved": "{count} QC-approved",
+  "@qcAreaStatsApproved": {
+      "placeholders": {
+          "count": {
+              "type": "int",
+              "format": "decimalPattern"
+          }
+      }
+  },
+  "qcAreaStatsPending": "{count} pending QC",
+  "@qcAreaStatsPending": {
+      "placeholders": {
+          "count": {
+              "type": "int",
+              "format": "decimalPattern"
+          }
+      }
+  },
+  "qcAreaStatsHint": "Registered = QC-approved + pending QC, independent of search and registrar filter. Rejected plots and plots not yet synced from the devices are not included.",
+  "qcAreaStatsHintPendingOnly": "Plots pending QC, independent of search and registrar filter. QC-approved plots are only counted for countries linked to a producer registry (IHCafé).",
   "qcRebuildIndex": "Build search index",
   "qcRebuildIndexInfo": "Indexes all pending registrations so that search and filters also find registrations that are not loaded yet. Needed once after the update; afterwards the cloud keeps the index up to date. This can take a few minutes.",
   "qcRebuildIndexStart": "Start",

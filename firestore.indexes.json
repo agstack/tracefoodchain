@@ -135,6 +135,23 @@
       "collectionGroup": "TFC_qc_index",
       "queryScope": "COLLECTION",
       "fields": [
+        { "fieldPath": "countryCode", "order": "ASCENDING" },
+        { "fieldPath": "pendingFieldCount", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "TFC_qc_index",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "countryCode", "order": "ASCENDING" },
+        { "fieldPath": "stateKey", "order": "ASCENDING" },
+        { "fieldPath": "pendingFieldCount", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "TFC_qc_index",
+      "queryScope": "COLLECTION",
+      "fields": [
         {
           "fieldPath": "countryCode",
           "order": "ASCENDING"

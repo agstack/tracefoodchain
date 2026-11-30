@@ -346,6 +346,10 @@ class _RegistrarQCScreenState extends State<RegistrarQCScreen> {
   /// zählt serverseitig und lädt keine Dokumente.
   int? _totalPending;
 
+  /// Polygone im Gebiet der Ansicht ([_loadAreaStats]); [approved] null, wo
+  /// sie sich nicht zählen lassen (kein IHCafé-Land).
+  ({int pending, int? approved})? _areaStats;
+
   /// Die Prüfeinheiten: je Farm ein Bündel aus Farm, Farmer und Feldern.
   /// [_pendingRegistrations] bleibt die Liste der geladenen offenen Objekte,
   /// aus denen die Bündel gebildet werden.
@@ -680,6 +684,7 @@ class _RegistrarQCScreenState extends State<RegistrarQCScreen> {
     _indexCursor = null;
     _indexExhausted = false;
     _totalPending = null;
+    _areaStats = null;
 
     try {
       if (!keepReviewState) {
@@ -689,6 +694,7 @@ class _RegistrarQCScreenState extends State<RegistrarQCScreen> {
       // Nur fürs Anzeigen ("150 von 2500 geladen"), deshalb ohne await im
       // kritischen Pfad.
       unawaited(_loadTotalCount());
+      unawaited(_loadAreaStats());
       await _loadNextPage(initial: true);
     } finally {
       if (mounted) {
@@ -1194,19 +1200,24 @@ class _RegistrarQCScreenState extends State<RegistrarQCScreen> {
     }
   }
 
-  /// Abfrage über den QC-Index mit Gebiet, Filtern und Suchbegriff.
-  ///
-  /// Für jede Kombination aus Filtern und Sortierung braucht Firestore einen
-  /// zusammengesetzten Index (firestore.indexes.json).
-  Query<Map<String, dynamic>> _indexQuery({bool ordered = true}) {
-    Query<Map<String, dynamic>> query =
-        FirebaseFirestore.instance.collection('TFC_qc_index');
-
+  /// Land, auf das die Ansicht festgelegt ist: gewählt oder das einzige Land
+  /// des Gebiets.
+  String? get _areaCountry {
     final scope = _scope;
     final scopeCountries =
         scope == null || scope.isEmpty ? null : scope.countries;
-    final country = _countryFilter ??
+    return _countryFilter ??
         (scopeCountries?.length == 1 ? scopeCountries!.first : null);
+  }
+
+  /// Gebiet der Ansicht (Land, Departamento, Gebiet des Prüfers) als Filter
+  /// auf eine Sammlung mit `countryCode` und `stateKey` - der QC-Index und
+  /// der IHCafé-Sync tragen beide.
+  Query<Map<String, dynamic>> _withAreaFilter(
+      Query<Map<String, dynamic>> query, String? country) {
+    final scope = _scope;
+    final scopeCountries =
+        scope == null || scope.isEmpty ? null : scope.countries;
     if (country != null) {
       query = query.where('countryCode', isEqualTo: country);
     } else if (scopeCountries != null && scopeCountries.length <= 30) {
@@ -1224,6 +1235,86 @@ class _RegistrarQCScreenState extends State<RegistrarQCScreen> {
             whereIn: regions.map(foldForSearch).toSet().toList());
       }
     }
+    return query;
+  }
+
+  /// Land der Gebietsstatistik: wie [_areaCountry], ohne Gebiet auch das
+  /// einzige aktive Land.
+  String? get _statsCountry {
+    final country = _areaCountry;
+    if (country != null) return country;
+    final countries = _filterCountries;
+    return countries.length == 1 ? countries.first.code : null;
+  }
+
+  /// Ob [_withAreaFilter] das Gebiet serverseitig genau trifft. Regionen in
+  /// mehreren Ländern zugleich oder mehr als 30 Werte prüft sonst erst der
+  /// Client - eine serverseitige Zählung wäre dann zu hoch.
+  bool get _areaFilterExact {
+    final scope = _scope;
+    if (scope == null || scope.isEmpty) return true;
+    final country = _statsCountry;
+    if (country == null) {
+      return scope.countries.length <= 30 &&
+          scope.countries
+              .every((c) => scope.entryFor(c)?.wholeCountry ?? true);
+    }
+    if (_stateFilter != null) return true;
+    final entry = scope.entryFor(country);
+    return entry == null || entry.wholeCountry || entry.regions.length <= 30;
+  }
+
+  /// Polygone im Gebiet der Ansicht, unabhängig von Suche und
+  /// Registrar-Filter: offen aus dem QC-Index (Summe `pendingFieldCount`),
+  /// freigegeben aus `TFC_ihcafe_sync` (ein Eintrag je freigegebenem Feld,
+  /// nur in IHCafé-Ländern). Beide zählen serverseitig, ohne Dokumente zu
+  /// laden. Abgelehnte Felder zählen nicht mit.
+  Future<void> _loadAreaStats() async {
+    if (!_useIndex || !_areaFilterExact) {
+      if (mounted) setState(() => _areaStats = null);
+      return;
+    }
+    final generation = _queryGeneration;
+    final country = _statsCountry;
+    final ihcafe = country != null &&
+        countryConfigService.byCode(country)?.producerRegistry ==
+            CountryConfig.producerRegistryIhcafe;
+    try {
+      final pendingFuture = _withAreaFilter(
+              FirebaseFirestore.instance.collection('TFC_qc_index'), country)
+          .aggregate(sum('pendingFieldCount'))
+          .get();
+      final approvedFuture = ihcafe
+          ? _withAreaFilter(
+                  FirebaseFirestore.instance
+                      .collection('TFC_ihcafe_sync')
+                      .where('qcApproved', isEqualTo: true),
+                  country)
+              .count()
+              .get()
+          : null;
+
+      final pending =
+          (await pendingFuture).getSum('pendingFieldCount')?.round() ?? 0;
+      final approved = (await approvedFuture)?.count;
+      if (!mounted || generation != _queryGeneration) return;
+      setState(() =>
+          _areaStats = (pending: pending, approved: ihcafe ? approved : null));
+    } catch (e) {
+      debugPrint('QC: could not count plots of the area: $e');
+      if (mounted && generation == _queryGeneration) {
+        setState(() => _areaStats = null);
+      }
+    }
+  }
+
+  /// Abfrage über den QC-Index mit Gebiet, Filtern und Suchbegriff.
+  ///
+  /// Für jede Kombination aus Filtern und Sortierung braucht Firestore einen
+  /// zusammengesetzten Index (firestore.indexes.json).
+  Query<Map<String, dynamic>> _indexQuery({bool ordered = true}) {
+    var query = _withAreaFilter(
+        FirebaseFirestore.instance.collection('TFC_qc_index'), _areaCountry);
 
     if (_registrarFilter != 'all') {
       query = query.where('registrarUid', isEqualTo: _registrarFilter);
@@ -1984,18 +2075,27 @@ class _RegistrarQCScreenState extends State<RegistrarQCScreen> {
   ///
   /// Der Hintergrund-Upload allein reicht nicht: im Web gibt es keine
   /// automatischen Wiederholungen, und eine abgelehnte Methode (Konflikt,
-  /// Signatur) bleibt sonst unbemerkt nur auf dem Gerät. Läuft gerade ein
-  /// anderer Sync, wird nach kurzer Pause erneut versucht.
+  /// Signatur) bleibt sonst unbemerkt nur auf dem Gerät.
+  ///
+  /// Hochgeladen werden zuerst nur die eigenen QC-Jobs - ohne den Scan der
+  /// ganzen lokalen Datenbank, der bei einem Prüfer mit 10.000 Dokumenten je
+  /// Versuch rund eine Sekunde kostet. Ein laufender Sync wird abgewartet
+  /// statt übersprungen. Bleibt etwas unbestätigt (etwa weil eine ältere
+  /// Methode desselben Objekts zuerst hochmuss), folgt der volle Upload.
   ///
   /// Gibt die UIDs zurück, die nach allen Versuchen nicht bestätigt sind.
   Future<Set<String>> _confirmInCloud(
       Map<String, ({String state, String jobUid})> expected) async {
+    final jobUids = expected.values.map((e) => e.jobUid).toSet();
     var pending = expected.keys.toSet();
     for (int attempt = 0; attempt < 6 && pending.isNotEmpty; attempt++) {
-      if (attempt > 0) await Future.delayed(const Duration(seconds: 3));
+      if (attempt > 0) await Future.delayed(const Duration(seconds: 2));
       try {
+        await cloudSyncService.waitUntilIdle();
         await cloudSyncService.syncMethods('tracefoodchain.org',
-            syncFromCloud: false, ignorePause: true);
+            syncFromCloud: false,
+            ignorePause: true,
+            onlyUids: attempt < 2 ? jobUids : null);
       } catch (e) {
         debugPrint('QC: push before confirmation failed: $e');
       }
@@ -2368,6 +2468,7 @@ class _RegistrarQCScreenState extends State<RegistrarQCScreen> {
           if (_indexUnavailable) _buildWarningBanner(l10n.qcIndexUnavailable),
           _buildScopeRow(l10n),
           _buildLocationRow(l10n),
+          _buildAreaStatsRow(l10n),
           _buildSearchField(l10n),
           _buildSortAndRegistrarRow(l10n),
           _buildPrecheckRow(l10n),
@@ -2919,6 +3020,64 @@ class _RegistrarQCScreenState extends State<RegistrarQCScreen> {
               ),
             ),
         ],
+      ),
+    );
+  }
+
+  /// Statistikzeile: Polygone im gewählten Gebiet - registriert insgesamt,
+  /// davon QC-freigegeben und noch offen.
+  Widget _buildAreaStatsRow(AppLocalizations l10n) {
+    final stats = _areaStats;
+    if (stats == null) return const SizedBox.shrink();
+
+    final country = _statsCountry;
+    final scope = _scope;
+    final area = _stateFilter ??
+        (country != null
+            ? countryConfigService.byCode(country)?.name ?? country
+            : (scope != null && !scope.isEmpty
+                ? scope.label
+                : l10n.qcAreaStatsAllAreas));
+    final approved = stats.approved;
+    final parts = <String>[
+      if (approved != null)
+        l10n.qcAreaStatsRegistered(approved + stats.pending),
+      if (approved != null) l10n.qcAreaStatsApproved(approved),
+      l10n.qcAreaStatsPending(stats.pending),
+    ];
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
+      child: Tooltip(
+        message: approved != null
+            ? l10n.qcAreaStatsHint
+            : l10n.qcAreaStatsHintPendingOnly,
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          decoration: BoxDecoration(
+            color: Theme.of(context).colorScheme.surfaceContainerHighest,
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Row(
+            children: [
+              Icon(Icons.query_stats, size: 18, color: Colors.grey[700]),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text.rich(
+                  TextSpan(children: [
+                    TextSpan(
+                      text: '${l10n.qcAreaStatsTitle(area)}: ',
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                    TextSpan(text: parts.join('  ·  ')),
+                  ]),
+                  style: const TextStyle(fontSize: 13),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

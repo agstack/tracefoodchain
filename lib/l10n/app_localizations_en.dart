@@ -3984,6 +3984,49 @@ class AppLocalizationsEn extends AppLocalizations {
       'The search index is not available - search and filters only cover registrations already loaded.';
 
   @override
+  String qcAreaStatsTitle(String area) {
+    return 'Plots in $area';
+  }
+
+  @override
+  String get qcAreaStatsAllAreas => 'all areas';
+
+  @override
+  String qcAreaStatsRegistered(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return '$countString registered';
+  }
+
+  @override
+  String qcAreaStatsApproved(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return '$countString QC-approved';
+  }
+
+  @override
+  String qcAreaStatsPending(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return '$countString pending QC';
+  }
+
+  @override
+  String get qcAreaStatsHint =>
+      'Registered = QC-approved + pending QC, independent of search and registrar filter. Rejected plots and plots not yet synced from the devices are not included.';
+
+  @override
+  String get qcAreaStatsHintPendingOnly =>
+      'Plots pending QC, independent of search and registrar filter. QC-approved plots are only counted for countries linked to a producer registry (IHCafé).';
+
+  @override
   String get qcRebuildIndex => 'Build search index';
 
   @override

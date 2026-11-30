@@ -4049,6 +4049,49 @@ class AppLocalizationsEs extends AppLocalizations {
       'El índice de búsqueda no está disponible: la búsqueda y los filtros solo abarcan los registros ya cargados.';
 
   @override
+  String qcAreaStatsTitle(String area) {
+    return 'Polígonos en $area';
+  }
+
+  @override
+  String get qcAreaStatsAllAreas => 'todas las áreas';
+
+  @override
+  String qcAreaStatsRegistered(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return '$countString registrados';
+  }
+
+  @override
+  String qcAreaStatsApproved(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return '$countString aprobados en QC';
+  }
+
+  @override
+  String qcAreaStatsPending(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return '$countString pendientes de QC';
+  }
+
+  @override
+  String get qcAreaStatsHint =>
+      'Registrados = aprobados en QC + pendientes de QC, sin importar la búsqueda ni el filtro de registrador. No se cuentan los polígonos rechazados ni los que aún no se han sincronizado desde los dispositivos.';
+
+  @override
+  String get qcAreaStatsHintPendingOnly =>
+      'Polígonos pendientes de QC, sin importar la búsqueda ni el filtro de registrador. Los polígonos aprobados en QC solo se cuentan en países vinculados a un registro de productores (IHCafé).';
+
+  @override
   String get qcRebuildIndex => 'Crear índice de búsqueda';
 
   @override

@@ -20,6 +20,7 @@ import 'package:trace_foodchain_app/services/get_device_id.dart';
 import 'package:trace_foodchain_app/services/hash_cache_service.dart';
 import 'package:trace_foodchain_app/services/media_outbox_service.dart';
 import 'package:trace_foodchain_app/services/open_ral_service.dart';
+import 'package:trace_foodchain_app/utils/ui_yield.dart';
 import 'package:trace_foodchain_app/services/sync_outbox_service.dart';
 import 'package:trace_foodchain_app/services/sync_settings_service.dart';
 import 'package:trace_foodchain_app/helpers/utc_time.dart';
@@ -944,7 +945,12 @@ class CloudSyncService {
       Function(int current, int total)? onScanProgress,
       bool syncFromCloud = true,
       bool force = false,
-      bool ignorePause = false}) async {
+      bool ignorePause = false,
+      Set<String>? onlyUids}) async {
+    // [onlyUids]: push exactly these methods (if they still need a sync) and
+    // nothing else - no scan of the whole local database, no pull, no retry
+    // backoff. For callers that wait on one specific upload, e.g. the QC
+    // decision waiting for its job to reach the cloud.
     // WP A2: the user can suspend all cloud traffic. Local capture and the
     // needsSync flagging keep running - only the wire is silent.
     // [ignorePause] is for the explicit "sync now" button: pausing is meant to
@@ -977,6 +983,7 @@ class CloudSyncService {
       return false;
     }
     _isSyncing = true;
+    _cycleDone = Completer<void>();
     isSyncRunning.value = true;
     bool success = false;
     try {
@@ -989,9 +996,10 @@ class CloudSyncService {
           onDownloadProgress: onDownloadProgress,
           onFetchingFromCloud: onFetchingFromCloud,
           onScanProgress: onScanProgress,
-          syncFromCloud: syncFromCloud,
+          syncFromCloud: onlyUids == null && syncFromCloud,
           force: force,
           ignorePause: ignorePause,
+          onlyUids: onlyUids,
         ),
         zoneValues: {_syncCycleZoneKey: true},
       );
@@ -999,6 +1007,8 @@ class CloudSyncService {
       _isSyncing = false;
       isSyncRunning.value = false;
       syncProgress.value = null;
+      _cycleDone?.complete();
+      _cycleDone = null;
     }
 
     if (_rerunRequested) {
@@ -1014,6 +1024,30 @@ class CloudSyncService {
           syncFromCloud: rerunWithPull));
     }
     return success;
+  }
+
+  /// Completes when the running sync cycle ends; null while none runs.
+  /// Not [isSyncRunning]: that notifier fires on the next frame, and a
+  /// background browser tab draws no frames.
+  Completer<void>? _cycleDone;
+
+  /// Waits until no sync cycle is running, at most [timeout]. Returns whether
+  /// the service is idle. A follow-up cycle that starts right after the
+  /// running one is waited for as well.
+  Future<bool> waitUntilIdle(
+      {Duration timeout = const Duration(seconds: 30)}) async {
+    final watch = Stopwatch()..start();
+    while (_isSyncing) {
+      final done = _cycleDone;
+      final left = timeout - watch.elapsed;
+      if (done == null || left <= Duration.zero) break;
+      try {
+        await done.future.timeout(left);
+      } on TimeoutException {
+        break;
+      }
+    }
+    return !_isSyncing;
   }
 
   /// Schedules the upload after a local save without blocking the caller.
@@ -1049,7 +1083,8 @@ class CloudSyncService {
       Function(int current, int total)? onScanProgress,
       bool syncFromCloud = true,
       bool force = false,
-      bool ignorePause = false}) async {
+      bool ignorePause = false,
+      Set<String>? onlyUids}) async {
     List<String> failedSyncedOutputObjects = [];
     // UIDs the cloud actually accepted in this cycle - the only ones allowed to
     // lose their needsSync flag.
@@ -1083,7 +1118,14 @@ class CloudSyncService {
       final bool buildHashes = syncFromCloud;
       // Snapshot: the loop yields to the event loop below, other code may
       // write to the box meanwhile.
-      final localDocs = localStorage!.values.toList();
+      // A targeted push reads its documents by key - the full scan costs about
+      // a second per 10,000 local documents, on every call.
+      final localDocs = onlyUids == null
+          ? localStorage!.values.toList()
+          : [
+              for (final uid in onlyUids)
+                if (localStorage!.get(uid) case final doc?) doc,
+            ];
       final int scanTotal = localDocs.length;
       int scanned = 0;
       debugPrint('[SYNC] scan: checking $scanTotal local documents'
@@ -1098,8 +1140,9 @@ class CloudSyncService {
                 ' (${cycleWatch.elapsedMilliseconds} ms)');
           }
           // Let the UI paint the progress - on the web everything runs on one
-          // thread, a long loop would freeze the screen.
-          await Future.delayed(Duration.zero);
+          // thread, a long loop would freeze the screen. Not via a plain
+          // Future.delayed: background tabs throttle that to once a minute.
+          await yieldToUi();
         }
         final doc2 = Map<String, dynamic>.from(doc);
         if (doc2["methodHistoryRef"] != null) {
@@ -1150,8 +1193,8 @@ class CloudSyncService {
       // A manual "sync now" bypasses the backoff: the user asked explicitly,
       // and waiting on an invisible timer is exactly what the button is meant
       // to avoid.
-      if (force) {
-        debugPrint('[SYNC] manual sync - ignoring retry backoff');
+      if (force || onlyUids != null) {
+        debugPrint('[SYNC] manual or targeted sync - ignoring retry backoff');
       } else {
         final int backedOffCount = methodsToSyncToCloud
             .where((m) => syncOutbox.isBackedOff(getObjectMethodUID(m)))
@@ -1553,6 +1596,7 @@ class CloudSyncService {
         'pulled': '$pulledCount',
         'conflicts': '$conflictCount',
         'withPull': '$syncFromCloud',
+        'targeted': '${onlyUids != null}',
         'localDocs': '${localStorage?.length ?? 0}',
         'totalMs': '${cycleWatch.elapsedMilliseconds}',
         'scanMs': '$scanMs',
