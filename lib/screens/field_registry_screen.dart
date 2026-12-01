@@ -827,19 +827,32 @@ class _FieldRegistryScreenState extends State<FieldRegistryScreen> {
       await _attachFarmsAndTrust(fields);
 
       debugPrint('Felder verarbeitet: ${fields.length}');
-      final totalCount = fields.length;
-      for (int i = 0; i < fields.length; i++) {
-        final field = fields[i];
-        final fieldName = field["name"] as String? ?? '';
-        onStatus(l10n.loadingFieldDetailsProgress(
-            (i + 1).toString(), totalCount.toString(), fieldName));
-
-        DateTime? registrationDate = parseStoredTime(field["existenceStarts"]);
-        if (registrationDate == null) {
-          registrationDate =
-              await _getRegistrationDate(field["methodHistoryRef"]);
+      // Registrierungsdatum: am Feld, sonst aus seiner generateDigitalSibling-
+      // Methode. Die fehlenden werden gesammelt und blockweise parallel
+      // geladen - einzeln nacheinander dauerte das bei 300 Feldern Minuten.
+      final fieldsBySibling = <String, List<Map<String, dynamic>>>{};
+      for (final field in fields) {
+        final date = parseStoredTime(field["existenceStarts"]);
+        field["registrationDate"] = date;
+        if (date != null) continue;
+        final methodUid = _siblingMethodUid(field["methodHistoryRef"]);
+        if (methodUid != null) {
+          (fieldsBySibling[methodUid] ??= []).add(field);
         }
-        field["registrationDate"] = registrationDate;
+      }
+      if (fieldsBySibling.isNotEmpty) {
+        final total = fieldsBySibling.length.toString();
+        onStatus(l10n.loadingFieldDetailsProgress('0', total, ''));
+        final dates = await _fetchMethodDates(
+          fieldsBySibling.keys.toList(),
+          onProgress: (done) => onStatus(
+              l10n.loadingFieldDetailsProgress(done.toString(), total, '')),
+        );
+        for (final entry in fieldsBySibling.entries) {
+          for (final field in entry.value) {
+            field["registrationDate"] = dates[entry.key];
+          }
+        }
       }
       // Sortiert wird über die ganze geladene Liste in _applySearchFilter.
     } catch (e) {
@@ -1180,43 +1193,48 @@ class _FieldRegistryScreenState extends State<FieldRegistryScreen> {
     return name.isNotEmpty ? name : '-';
   }
 
-  /// Ermittelt das Registrierungsdatum durch das Suchen der generateDigitalSibling Methode
-  Future<DateTime?> _getRegistrationDate(List<dynamic> methodHistoryRef) async {
-    if (methodHistoryRef.isEmpty) return null;
-
-    try {
-      // Finde die generateDigitalSibling Methode in der methodHistoryRef
-      Map<String, dynamic>? generateDigitalSiblingRef;
-      for (final methodRef in methodHistoryRef) {
-        if (methodRef is Map<String, dynamic> &&
-            methodRef["RALType"] == "generateDigitalSibling") {
-          generateDigitalSiblingRef = methodRef;
-          break;
-        }
+  /// UID der generateDigitalSibling-Methode in der Methodenhistorie - ihr
+  /// Zeitpunkt ist die Registrierung des Feldes.
+  String? _siblingMethodUid(dynamic methodHistoryRef) {
+    if (methodHistoryRef is! List) return null;
+    for (final ref in methodHistoryRef) {
+      if (ref is Map && ref["RALType"] == "generateDigitalSibling") {
+        final uid = ref["UID"]?.toString();
+        return uid == null || uid.isEmpty ? null : uid;
       }
-
-      if (generateDigitalSiblingRef == null) {
-        return null;
-      }
-
-      final methodUID = generateDigitalSiblingRef["UID"];
-      if (methodUID == null) {
-        return null;
-      }
-
-      // Lade die Methode aus der TNF_methods Sammlung
-      final methodSnapshot = await FirebaseFirestore.instance
-          .collection('TFC_methods')
-          .doc(methodUID)
-          .get();
-
-      if (methodSnapshot.exists) {
-        final methodData = methodSnapshot.data();
-        return parseStoredTime(methodData!['existenceStarts']);
-      }
-    } catch (e) {}
-
+    }
     return null;
+  }
+
+  /// Zeitpunkte (existenceStarts) der Methoden [methodUids] - in Blöcken zu
+  /// 30 (Grenze von whereIn), alle Blöcke parallel. [onProgress] erhält die
+  /// Zahl der bisher geladenen Methoden. Fehlt eine, fehlt nur ihr Datum.
+  Future<Map<String, DateTime?>> _fetchMethodDates(
+    List<String> methodUids, {
+    void Function(int done)? onProgress,
+  }) async {
+    final result = <String, DateTime?>{};
+    int done = 0;
+    final chunks = <List<String>>[];
+    for (int i = 0; i < methodUids.length; i += 30) {
+      chunks.add(methodUids.sublist(i, math.min(i + 30, methodUids.length)));
+    }
+    await Future.wait(chunks.map((chunk) async {
+      try {
+        final snapshot = await FirebaseFirestore.instance
+            .collection('TFC_methods')
+            .where(FieldPath.documentId, whereIn: chunk)
+            .get();
+        for (final doc in snapshot.docs) {
+          result[doc.id] = parseStoredTime(doc.data()['existenceStarts']);
+        }
+      } catch (e) {
+        debugPrint('Registrierungsdaten nicht ladbar: $e');
+      }
+      done += chunk.length;
+      onProgress?.call(done);
+    }));
+    return result;
   }
 
   /// Formatiert ein DateTime als echtes Datum (dd.MM.yyyy)
