@@ -2,6 +2,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:trace_foodchain_app/dataspace/acting_context.dart';
+import 'package:trace_foodchain_app/dataspace/ds_cloud_pull.dart';
 import 'package:trace_foodchain_app/dataspace/ds_gateway_client.dart';
 import 'package:trace_foodchain_app/dataspace/ds_text.dart';
 import 'package:trace_foodchain_app/main.dart';
@@ -31,10 +32,36 @@ class _FirstMileShellState extends State<FirstMileShell> {
   void initState() {
     super.initState();
     DsGatewayClient.instance.registerDevice();
+    repaintContainerList.addListener(_onRepaint);
+    _pullDataspace();
   }
 
-  ({IconData icon, String label}) _destination(BuildContext context,
-      ShellTab tab, bool isFarmer) {
+  @override
+  void dispose() {
+    repaintContainerList.removeListener(_onRepaint);
+    super.dispose();
+  }
+
+  /// Case states and offers for the dashboard - the landscape web app gets
+  /// them only this way (see [pullDataspaceObjects]).
+  Future<void> _pullDataspace() async {
+    final changed = await pullDataspaceObjects();
+    if (changed > 0 && mounted) setState(() {});
+  }
+
+  /// The sync only ever sets the flag to true; reset it so the next sync
+  /// notifies again (a ValueNotifier skips true -> true). Each sync also
+  /// refreshes the dataspace objects.
+  void _onRepaint() {
+    if (!repaintContainerList.value) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      repaintContainerList.value = false;
+    });
+    _pullDataspace();
+  }
+
+  ({IconData icon, String label}) _destination(
+      BuildContext context, ShellTab tab, bool isFarmer) {
     switch (tab) {
       case ShellTab.inicio:
         return (icon: Icons.home, label: dsT(context, 'Inicio', 'Home'));
@@ -124,8 +151,7 @@ class _FirstMileShellState extends State<FirstMileShell> {
               NavigationRail(
                 selectedIndex: index,
                 labelType: NavigationRailLabelType.all,
-                onDestinationSelected: (i) =>
-                    ShellState.instance.goTo(tabs[i]),
+                onDestinationSelected: (i) => ShellState.instance.goTo(tabs[i]),
                 destinations: [
                   for (final tab in tabs)
                     NavigationRailDestination(
