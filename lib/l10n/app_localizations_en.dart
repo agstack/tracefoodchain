@@ -4252,7 +4252,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String qcPrecheckRunAllConfirm(int count) {
-    return 'The photos of $count registrations will be analysed by AI (Gemini on Vertex AI, EU region) - without metadata and without the entered data. Results are only hints; you still decide and sign. Continue?';
+    return 'The photos of $count registrations will be analysed by AI (Google Gemini Decisions API; processing is not limited to EU servers) - without metadata and without the entered data. ID card photos are not sent to the AI. Results are only hints; you still decide and sign. Continue?';
   }
 
   @override
@@ -4370,6 +4370,35 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get qcPrSignatureMissing => 'No signature or fingerprint found';
+
+  @override
+  String get qcPrIdCardManualCheck =>
+      'ID card photo is not checked by AI - please check it yourself';
+
+  @override
+  String get qcPrConsentNotAllYes =>
+      'Not all required consent questions (1-4b) answered \"Sí\"';
+
+  @override
+  String get qcPrConsentDeclined =>
+      'A required consent question is answered \"No\"';
+
+  @override
+  String get qcPrContactDeclined => 'Future contact (question 5) declined';
+
+  @override
+  String get qcPrConsentAnswerUnclear =>
+      'Answer to a consent question unclear or missing';
+
+  @override
+  String get qcPrProducerNameMissing => 'Farmer\'s name missing on the form';
+
+  @override
+  String get qcPrConsentDateMissing => 'Date missing in the farmer\'s block';
+
+  @override
+  String get qcPrEnumeratorSignatureMissing =>
+      'Enumerator\'s signature missing';
 
   @override
   String get qcPrPolygonMissing => 'No usable field boundary';

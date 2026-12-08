@@ -7461,7 +7461,7 @@ abstract class AppLocalizations {
   /// No description provided for @qcPrecheckRunAllConfirm.
   ///
   /// In en, this message translates to:
-  /// **'The photos of {count} registrations will be analysed by AI (Gemini on Vertex AI, EU region) - without metadata and without the entered data. Results are only hints; you still decide and sign. Continue?'**
+  /// **'The photos of {count} registrations will be analysed by AI (Google Gemini Decisions API; processing is not limited to EU servers) - without metadata and without the entered data. ID card photos are not sent to the AI. Results are only hints; you still decide and sign. Continue?'**
   String qcPrecheckRunAllConfirm(int count);
 
   /// No description provided for @qcPrecheckRunning.
@@ -7673,6 +7673,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No signature or fingerprint found'**
   String get qcPrSignatureMissing;
+
+  /// No description provided for @qcPrIdCardManualCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'ID card photo is not checked by AI - please check it yourself'**
+  String get qcPrIdCardManualCheck;
+
+  /// No description provided for @qcPrConsentNotAllYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Not all required consent questions (1-4b) answered \"Sí\"'**
+  String get qcPrConsentNotAllYes;
+
+  /// No description provided for @qcPrConsentDeclined.
+  ///
+  /// In en, this message translates to:
+  /// **'A required consent question is answered \"No\"'**
+  String get qcPrConsentDeclined;
+
+  /// No description provided for @qcPrContactDeclined.
+  ///
+  /// In en, this message translates to:
+  /// **'Future contact (question 5) declined'**
+  String get qcPrContactDeclined;
+
+  /// No description provided for @qcPrConsentAnswerUnclear.
+  ///
+  /// In en, this message translates to:
+  /// **'Answer to a consent question unclear or missing'**
+  String get qcPrConsentAnswerUnclear;
+
+  /// No description provided for @qcPrProducerNameMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Farmer\'s name missing on the form'**
+  String get qcPrProducerNameMissing;
+
+  /// No description provided for @qcPrConsentDateMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Date missing in the farmer\'s block'**
+  String get qcPrConsentDateMissing;
+
+  /// No description provided for @qcPrEnumeratorSignatureMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Enumerator\'s signature missing'**
+  String get qcPrEnumeratorSignatureMissing;
 
   /// No description provided for @qcPrPolygonMissing.
   ///

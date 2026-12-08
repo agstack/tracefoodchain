@@ -4296,7 +4296,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String qcPrecheckRunAllConfirm(int count) {
-    return 'Die Fotos von $count Registrierungen werden per KI ausgewertet (Gemini auf Vertex AI, EU-Region) - ohne Metadaten und ohne die erfassten Daten. Die Ergebnisse sind nur Hinweise; entscheiden und signieren tust weiterhin du. Fortfahren?';
+    return 'Die Fotos von $count Registrierungen werden per KI ausgewertet (Google Gemini Decisions API; Verarbeitung nicht auf EU-Server beschränkt) - ohne Metadaten und ohne die erfassten Daten. Ausweisfotos gehen nicht an die KI. Die Ergebnisse sind nur Hinweise; entscheiden und signieren tust weiterhin du. Fortfahren?';
   }
 
   @override
@@ -4415,6 +4415,37 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get qcPrSignatureMissing =>
       'Keine Unterschrift und kein Fingerabdruck gefunden';
+
+  @override
+  String get qcPrIdCardManualCheck =>
+      'Ausweisfoto wird nicht per KI geprüft - bitte selbst prüfen';
+
+  @override
+  String get qcPrConsentNotAllYes =>
+      'Nicht alle Pflichtfragen der Einwilligung (1-4b) mit \"Sí\" beantwortet';
+
+  @override
+  String get qcPrConsentDeclined =>
+      'Eine Pflichtfrage der Einwilligung ist mit \"No\" beantwortet';
+
+  @override
+  String get qcPrContactDeclined =>
+      'Künftige Kontaktaufnahme (Frage 5) abgelehnt';
+
+  @override
+  String get qcPrConsentAnswerUnclear =>
+      'Antwort auf eine Einwilligungsfrage unklar oder fehlt';
+
+  @override
+  String get qcPrProducerNameMissing =>
+      'Name des Produzenten fehlt auf dem Formular';
+
+  @override
+  String get qcPrConsentDateMissing => 'Datum im Block des Produzenten fehlt';
+
+  @override
+  String get qcPrEnumeratorSignatureMissing =>
+      'Unterschrift des Erhebers (enumerador) fehlt';
 
   @override
   String get qcPrPolygonMissing => 'Keine verwendbare Feldgrenze';

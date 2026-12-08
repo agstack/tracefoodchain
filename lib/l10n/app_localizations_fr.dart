@@ -4335,7 +4335,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String qcPrecheckRunAllConfirm(int count) {
-    return 'Les photos de $count enregistrements seront analysées par IA (Gemini sur Vertex AI, région UE), sans métadonnées ni données saisies. Les résultats ne sont que des indications ; vous décidez et signez toujours. Continuer ?';
+    return 'Les photos de $count enregistrements seront analysées par IA (Google Gemini Decisions API ; le traitement n\'est pas limité aux serveurs de l\'UE), sans métadonnées ni données saisies. Les photos de pièces d\'identité ne sont pas envoyées à l\'IA. Les résultats ne sont que des indications ; vous décidez et signez toujours. Continuer ?';
   }
 
   @override
@@ -4454,6 +4454,37 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get qcPrSignatureMissing => 'Aucune signature ni empreinte trouvée';
+
+  @override
+  String get qcPrIdCardManualCheck =>
+      'La photo de la pièce d\'identité n\'est pas vérifiée par IA - vérifiez-la vous-même';
+
+  @override
+  String get qcPrConsentNotAllYes =>
+      'Toutes les questions obligatoires du consentement (1-4b) n\'ont pas \"Sí\"';
+
+  @override
+  String get qcPrConsentDeclined =>
+      'Une question obligatoire du consentement a la réponse \"No\"';
+
+  @override
+  String get qcPrContactDeclined => 'Contact futur (question 5) refusé';
+
+  @override
+  String get qcPrConsentAnswerUnclear =>
+      'Réponse à une question du consentement peu claire ou manquante';
+
+  @override
+  String get qcPrProducerNameMissing =>
+      'Nom du producteur manquant sur le formulaire';
+
+  @override
+  String get qcPrConsentDateMissing =>
+      'Date manquante dans le bloc du producteur';
+
+  @override
+  String get qcPrEnumeratorSignatureMissing =>
+      'Signature de l\'enquêteur manquante';
 
   @override
   String get qcPrPolygonMissing => 'Aucune limite de parcelle utilisable';
