@@ -1,4 +1,4 @@
-const String APP_VERSION = 'version 2.1.1+45 (2026-11-30)';
+const String APP_VERSION = 'version 2.1.2+46 (2026-12-08)';
 
 // DEBUG ONLY: Überschreibt die Rollen-basierte Navigation für UI-Tests.
 // Gültige Werte: '' (deaktiviert), 'registrar', 'Farmer', 'Trader', 'Processor', 'Importer'

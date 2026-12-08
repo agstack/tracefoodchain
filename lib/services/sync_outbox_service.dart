@@ -217,6 +217,13 @@ class SyncOutboxService {
   ///
   /// An incomplete batch is discarded instead of applied - the next sync run
   /// re-fetches it cleanly via the hash comparison.
+  ///
+  /// Local documents that still wait for upload (`needsSync`) are kept: the
+  /// pulled version does not know their changes. Overwriting them dropped those
+  /// changes locally - the device then continued on the cloud version, and every
+  /// later change conflicted with its own earlier, still queued ones (409).
+  /// Once the upload is confirmed the flag is cleared and the next pull brings
+  /// the cloud version.
   Future<int> commitStagingInto(Box<Map<dynamic, dynamic>> target) async {
     if (_staging == null || !_staging!.isOpen) return 0;
     if (!hasCompleteStagedBatch) {
@@ -228,11 +235,18 @@ class SyncOutboxService {
       return 0;
     }
     final documents = stagedDocuments;
+    final keptLocal = <String>[];
+    documents.removeWhere((uid, _) {
+      final pending = target.get(uid)?['needsSync'] != null;
+      if (pending) keptLocal.add(uid);
+      return pending;
+    });
     if (documents.isNotEmpty) {
       await target.putAll(documents);
     }
     await clearStaging();
-    debugPrint('sync_outbox: committed ${documents.length} pulled documents');
+    debugPrint('sync_outbox: committed ${documents.length} pulled documents'
+        '${keptLocal.isEmpty ? "" : ", kept ${keptLocal.length} local document(s) with pending upload"}');
     return documents.length;
   }
 }

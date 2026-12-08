@@ -1,6 +1,5 @@
 import 'dart:convert';
 
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 
@@ -77,10 +76,19 @@ Future<Map<String, dynamic>> saveFieldGeometry({
     throw ArgumentError('A field polygon needs at least three corners');
   }
 
-  final previousArea = _readArea(field);
+  // Auf der aktuellen Fassung aufsetzen, nicht auf der Kopie des Screens: die
+  // kennt eine vorherige Korrektur desselben Feldes nicht in ihrer
+  // methodHistoryRef, und die Cloud lehnte die neue Fassung dann als
+  // Merge-Konflikt (409) ab.
+  final fieldUid = field['identity']?['UID']?.toString() ?? '';
+  final current =
+      fieldUid.isEmpty ? <String, dynamic>{} : await getCurrentObjectVersion(fieldUid);
+  final base = current.isNotEmpty ? current : field;
+
+  final previousArea = _readArea(base);
   final newArea = polygonAreaInHectares(closed);
 
-  Map<String, dynamic> updated = deepCopyMap(field);
+  Map<String, dynamic> updated = deepCopyMap(base);
 
   final coordinates =
       closed.map((p) => <double>[p.latitude, p.longitude]).toList();
@@ -94,7 +102,7 @@ Future<Map<String, dynamic>> saveFieldGeometry({
   final note = 'QC boundary edit ${DateTime.now().toUtc().toIso8601String()}: '
       '${edit.summary}';
   updated = setSpecificPropertyJSON(
-      updated, 'boundaryEditNotes', _appendNote(field, note), 'String');
+      updated, 'boundaryEditNotes', _appendNote(base, note), 'String');
 
   // Schwerpunkt nachziehen - er hängt an der Geometrie und wird an anderer
   // Stelle als Position des Feldes gelesen.
@@ -116,8 +124,15 @@ Future<Map<String, dynamic>> saveFieldGeometry({
       changeContext: changeContext,
       jobProperties: jobProperties);
 
-  await _updateFarmTotalArea(field, previousArea, newArea);
+  await _updateFarmTotalArea(base, previousArea, newArea);
 
+  // Die gespeicherte Fassung zurückgeben: erst sie trägt den neuen Eintrag in
+  // der methodHistoryRef. Der Screen übernimmt die Rückgabe als aktuellen
+  // Stand.
+  if (fieldUid.isNotEmpty) {
+    final stored = await getLocalObjectMethod(fieldUid);
+    if (stored.isNotEmpty) return stored;
+  }
   return updated;
 }
 
@@ -197,23 +212,12 @@ Future<void> _updateFarmTotalArea(
       return;
     }
 
-    final farmDoc = await FirebaseFirestore.instance
-        .collection('TFC_objects')
-        .doc(farmUid)
-        .get();
-    if (!farmDoc.exists || farmDoc.data() == null) {
-      debugPrint('Field geometry: linked farm $farmUid not found');
-      return;
-    }
-
-    final farm = Map<String, dynamic>.from(farmDoc.data()!);
-    final updatedFarm = farmWithAdjustedTotalArea(farm, delta);
-
-    await changeObjectData(updatedFarm,
-        syncFromCloud: false,
+    // Lokal vor Cloud: die Cloud-Fassung kennt noch nicht hochgeladene
+    // Änderungen an der Farm nicht - eine darauf aufgebaute Fassung lehnte die
+    // Cloud als Merge-Konflikt (409) ab.
+    await adjustFarmTotalArea(farmUid, delta,
         changeReason: 'Total area adjusted after boundary correction of field '
-            '${field['identity']?['name'] ?? field['identity']?['UID']}',
-        changeContext: changeContextQcCorrection);
+            '${field['identity']?['name'] ?? field['identity']?['UID']}');
     debugPrint('Field geometry: farm $farmUid total area adjusted by '
         '$delta ha');
   } catch (e) {
